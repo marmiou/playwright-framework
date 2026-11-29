@@ -15,8 +15,47 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  quality-and-tests:
-    name: Lint, typecheck and Playwright tests
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js and Yarn
+        uses: ./.github/actions/setup
+
+      - name: Install dependencies
+        run: yarn install --immutable
+        timeout-minutes: 10
+
+      - name: Run ESLint
+        run: yarn lint
+
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js and Yarn
+        uses: ./.github/actions/setup
+
+      - name: Install dependencies
+        run: yarn install --immutable
+        timeout-minutes: 10
+
+      - name: Run TypeScript typecheck
+        run: yarn typecheck
+
+  playwright-tests:
+    name: Playwright tests
+    needs: [lint, typecheck]
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -29,18 +68,15 @@ jobs:
 
       - name: Install dependencies
         run: yarn install --immutable
-
-      - name: Lint
-        run: yarn lint
-
-      - name: Typecheck
-        run: yarn typecheck
+        timeout-minutes: 10
 
       - name: Install Playwright browsers
         run: yarn playwright install --with-deps
+        timeout-minutes: 15
 
       - name: Run Playwright tests
         run: yarn test
+        timeout-minutes: 30
         env:
           CI: "true"
           PLAYWRIGHT_HTML_OPEN: never
