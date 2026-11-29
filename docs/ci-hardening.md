@@ -10,15 +10,14 @@ The `.github/workflows/playwright.yml` workflow runs for:
 - Pushes to `main`.
 - Manual workflow dispatch.
 
-It exposes three independent jobs that run in parallel:
+It exposes three jobs with an intentional dependency order:
 
-1. **Lint** — installs dependencies and runs `yarn lint`.
-2. **Typecheck** — installs dependencies and runs `yarn typecheck`.
-3. **Playwright tests** — installs dependencies and browsers, then runs `yarn test`.
+1. **Lint** and **Typecheck** run independently and in parallel.
+2. **Playwright tests** starts only after both Lint and Typecheck succeed.
+
+This keeps the checks separately visible in GitHub while avoiding browser installation and test execution when basic quality checks already fail. GitHub reports separate status checks named **Lint**, **Typecheck**, and **Playwright tests**.
 
 Each job has its own timeout. Dependency installation has a 10-minute step timeout, browser installation has a 15-minute step timeout, and Playwright test execution has a 30-minute step timeout. The Playwright test job has a 45-minute overall timeout so report uploads can still run after test execution.
-
-A failure in one job does not prevent the other jobs from running. GitHub reports separate status checks named **Lint**, **Typecheck**, and **Playwright tests**.
 
 ## Reliability and concurrency
 
@@ -51,7 +50,7 @@ The workflow uses read-only repository contents permissions. Do not add write pe
 
 ## Protecting the default branch
 
-Configure a GitHub ruleset or branch-protection rule for `main` to require pull requests and successful CI checks before merging. Require all three independent checks:
+Configure a GitHub ruleset or branch-protection rule for `main` to require pull requests and successful CI checks before merging. Require all three checks:
 
 - **Lint**
 - **Typecheck**
