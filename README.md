@@ -68,6 +68,10 @@ On Linux, install browser system dependencies with `yarn playwright install --wi
 - Never commit credentials, tokens, `.env` files or browser authentication state.
 - Keep web UI and API test concerns separate. Add shared abstractions only when supported by actual reuse.
 
+## Engineering standards
+
+Playwright and TypeScript automation conventions are documented in [Test Automation Standards](docs/quality-engineering/engineering-practices/test-automation-standards.md). Shared QE principles, governance and workflows are maintained in [AI Quality Engineering](https://github.com/marmiou/ai-quality-engineering).
+
 ## Reporting
 
 Playwright HTML output is written to `playwright-report/`; Allure result files are written to `allure-results/`. These are generated artifacts and are excluded from Git.
