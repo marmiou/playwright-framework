@@ -51,7 +51,9 @@ On Linux, install browser system dependencies with `yarn playwright install --wi
 ```text
 .
 ├── tests/web/               # Browser UI tests
-├── docs/architecture/       # Framework architecture and boundaries
+├── docs/architecture/       # Framework architecture and execution
+├── docs/ci-hardening.md     # CI controls and branch-protection guidance
+├── LICENSE
 ├── eslint.config.mjs
 ├── package.json
 ├── playwright.config.ts
