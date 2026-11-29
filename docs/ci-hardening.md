@@ -1,6 +1,6 @@
 # CI Hardening
 
-This document describes the CI controls currently implemented by this repository and the repository settings that should protect its default branch.
+This document describes the CI controls implemented by this repository and the repository settings that should protect its default branch.
 
 ## CI workflow
 
@@ -10,44 +10,56 @@ The `.github/workflows/playwright.yml` workflow runs for:
 - Pushes to `main`.
 - Manual workflow dispatch.
 
-The workflow performs the following checks in order:
+It exposes three independent jobs that run in parallel:
 
-1. Checks out the repository.
-2. Sets up the Node.js version from `.nvmrc` and activates the pinned Yarn release.
-3. Installs dependencies with `yarn install --immutable`.
-4. Runs ESLint.
-5. Runs TypeScript type checking.
-6. Installs the Playwright browsers and their Linux dependencies.
-7. Runs the configured Playwright projects.
+1. **Lint** — installs dependencies and runs `yarn lint`.
+2. **Typecheck** — installs dependencies and runs `yarn typecheck`.
+3. **Playwright tests** — installs dependencies and browsers, then runs `yarn test`.
 
-A failure in a required step fails the job. The workflow currently has one combined quality-and-tests job; it does not yet expose a separate aggregate CI summary check.
+Each job has its own timeout. Dependency installation has a 10-minute step timeout, browser installation has a 15-minute step timeout, and Playwright test execution has a 30-minute step timeout. The Playwright test job has a 45-minute overall timeout so report uploads can still run after test execution.
+
+A failure in one job does not prevent the other jobs from running. GitHub reports separate status checks named **Lint**, **Typecheck**, and **Playwright tests**.
+
+## Reliability and concurrency
+
+The workflow cancels superseded runs for the same workflow and Git ref. This prevents older commits on the same branch from continuing to consume runner capacity after a newer run starts.
+
+Job-level and step-level timeouts limit stuck installs, browser setup, and test execution. Adjust these limits only when observed CI durations justify it.
 
 ## Artifacts
 
-The workflow attempts to upload the Playwright HTML report and Allure result files even when the test job fails, provided the corresponding files exist.
+The Playwright test job attempts to upload the Playwright HTML report and Allure result files even when the tests fail, provided the corresponding files exist.
 
 - HTML report artifact retention: 7 days.
 - Allure results artifact retention: 14 days.
 
-The current workflow uploads Allure result data; it does not generate or deploy a hosted Allure report.
+The workflow uploads Allure result data; it does not generate or deploy a hosted Allure report.
 
 ## Action and dependency maintenance
 
-Third-party GitHub Actions in the workflow are pinned to immutable commit SHAs, with release tags recorded in comments. Dependabot is configured for weekly GitHub Actions and npm dependency updates.
+Third-party GitHub Actions in the workflow are pinned to immutable commit SHAs, with release tags recorded in comments. The local composite setup action also pins `actions/setup-node` to an immutable SHA. Dependabot is configured for weekly GitHub Actions and npm dependency updates.
 
 Review dependency and action updates before merging. Keep the Yarn lockfile in sync with `package.json` and preserve immutable installation in CI.
 
-## Permissions and concurrency
+## Caching
 
-The workflow uses read-only repository contents permissions. Its concurrency group cancels superseded runs for the same workflow and Git ref.
+No additional dependency or browser cache is introduced by this hardening change. The workflow currently favors reproducible immutable installs; caching should be added only after CI timings show a meaningful bottleneck and the cache key/invalidation strategy can be validated. In particular, avoid introducing a large or frequently invalidated browser cache without evidence that it improves end-to-end runtime.
 
-Do not add write permissions at workflow scope unless a concrete workflow requirement needs them. If future jobs publish reports or modify repository content, grant the minimum required permission only to those jobs.
+## Permissions
+
+The workflow uses read-only repository contents permissions. Do not add write permissions at workflow scope unless a concrete workflow requirement needs them. If future jobs publish reports or modify repository content, grant the minimum required permission only to those jobs.
 
 ## Protecting the default branch
 
-Configure a GitHub ruleset or branch-protection rule for `main` to require pull requests and successful CI checks before merging. Once the workflow check is available, require the **Lint, typecheck and Playwright tests** job.
+Configure a GitHub ruleset or branch-protection rule for `main` to require pull requests and successful CI checks before merging. Require all three independent checks:
 
-Consider also blocking force pushes and branch deletion. The repository's actual branch-protection state must be verified in GitHub Settings; this document does not claim that protection is already enabled.
+- **Lint**
+- **Typecheck**
+- **Playwright tests**
+
+The repository's actual branch-protection state must be verified in GitHub Settings; this document does not claim that protection is already enabled.
+
+Consider also blocking force pushes and branch deletion.
 
 ## Scope boundaries
 
